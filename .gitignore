@@ -1,0 +1,35 @@
+# 输入视频（不提交到 Git）
+input/*.mp4
+input/*.mov
+input/*.mkv
+input/*.webm
+input/*.flv
+
+# 处理产物
+output/
+
+# 备份
+backup/
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+dist/
+build/
+
+# 虚拟环境
+venv/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+
+# 临时文件
+*.tmp
+*.bak
+data/.tmp/
+input/*.json
+input/*.srt
+input/*.txt

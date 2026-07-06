@@ -1,0 +1,89 @@
+# Video Knowledge Extractor 配置文件
+
+# ---- 路径 ----
+paths:
+  input_dir: "input"
+  output_dir: "output"
+
+# ---- Stage 1: 音频提取 ----
+audio:
+  sample_rate: 16000
+  channels: 1
+  format: "wav"
+  ffmpeg_path: null  # null = 自动从 PATH 查找
+
+# ---- Stage 2: 语音转录 ----
+transcription:
+  engine: "capswriter"
+  capswriter:
+    # CapsWriter-Offline 的调用方式
+    # "cli" = 通过 core_client.py 命令行调用
+    mode: "cli"
+    python_path: "python"
+    server_path: "D:/Program/CapsWriter-Offline/core_server.py"
+    client_path: "D:/Program/CapsWriter-Offline/core_client.py"
+    server_host: "127.0.0.1"
+    server_port: 6016
+    server_startup_timeout: 90  # Server 模型加载等待时间（秒）
+    # 转录超时（秒）
+    timeout: 600
+    # AI 术语热词（提升识别准确率）
+    extra_hotwords:
+      - "AutoGPT"
+      - "LangChain"
+      - "RAG"
+      - "LLM"
+      - "Agent"
+      - "大模型"
+      - "开源"
+
+# ---- Stage 3: 关键帧抽取 ----
+keyframes:
+  # "scene" = 场景检测 | "uniform" = 均匀抽帧 | "hybrid" = 先场景检测不够再均匀
+  method: "hybrid"
+  scene:
+    threshold: 27.0           # 场景切换灵敏度 (0-100)
+    min_scene_length_sec: 1.5 # 忽略过短的场景
+  uniform:
+    fps: 0.5                  # 降级时每2秒抽一帧
+  dedup:
+    enabled: true
+    hash_size: 16             # pHash 精度
+    hamming_threshold: 8      # 汉明距离阈值（越小越严格）
+    min_keyframes: 3          # 去重后最少保留帧数
+
+# ---- Stage 4: OCR ----
+ocr:
+  engine: "paddle"
+  paddle:
+    lang: "ch"                # 中英混排用 ch
+    use_gpu: true
+    det_db_thresh: 0.3        # 文字检测阈值
+    rec_batch_num: 6
+    min_confidence: 0.5       # 低于此置信度的文本框丢弃
+  skip_empty_frames: true     # 无文字帧也保留（标记为空）
+
+# ---- Stage 5: 文案融合 ----
+fusion:
+  time_segment_sec: 5.0       # 每个时间段的长度（秒）
+  transcript_match_window: 3.0 # 语音匹配窗口（秒）
+  ocr_match_window: 5.0       # OCR 匹配窗口（秒，屏幕文字停留更久）
+  ocr_text_similarity: 0.85   # 相邻段 OCR 文本去重阈值
+  include_frame_refs: true    # 在 fusion.md 中引用关键帧图片
+
+# ---- Stage 6: LLM AI 整理 ----
+llm:
+  provider: "deepseek"        # deepseek | openai_compatible
+  api_key: ""                 # DeepSeek API Key（留空则跳过 AI 整理）
+  api_base: "https://api.deepseek.com/v1"
+  model: "deepseek-chat"
+  max_tokens: 4096
+  max_input_chars: 8000       # fusion.md 最大输入字符数（避免超 token）
+  temperature: 0.1
+  timeout: 120                # 请求超时（秒）
+
+# ---- 通用 ----
+general:
+  log_level: "INFO"
+  clean_temp: true            # 完成后清理临时文件
+  ffmpeg_present: true        # 检查 ffmpeg 可用性
